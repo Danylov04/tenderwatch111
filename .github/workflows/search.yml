@@ -80,6 +80,15 @@ jobs:
             tenderwatch run --mode search --days "$DAYS" --sources "ezam,ted,pz"
           fi
 
+      - name: Оновити Notion («🏗 Тендери PL»)
+        # Нові відкриті тендери → рядки з Рішення «Новий»; для своїх рядків оновлює дедлайн/вартість/лоти.
+        # Потрібен секрет NOTION_TOKEN (internal integration з доступом до бази). Без нього крок нічого не робить.
+        # Збій Notion не валить пошук: недописане допишеться наступного запуску.
+        continue-on-error: true
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: tenderwatch notion
+
       - name: Перекласти описи українською (для дашборду)
         # Переклад кешується в базі, тому робиться тут (search зберігає базу), а не в dashboard.
         # Потрібен секрет DEEPL_API_KEY (DeepL API Free, 500 тис. символів/міс. безкоштовно). Без ключа пробує

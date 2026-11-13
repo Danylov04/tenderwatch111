@@ -22,6 +22,10 @@ class Settings:
     dashboard_user: str = field(default_factory=lambda: _env("DASHBOARD_USER"))
     dashboard_password: str = field(default_factory=lambda: _env("DASHBOARD_PASSWORD"))
     public_url: str = field(default_factory=lambda: _env("PUBLIC_URL"))
+    notion_token: str = field(default_factory=lambda: _env("NOTION_TOKEN"))
+    notion_data_source_id: str = field(
+        default_factory=lambda: _env("NOTION_DATA_SOURCE_ID", "509c6a66-25b9-4702-ac79-b061a9d54750")
+    )
     user_agent: str = field(
         default_factory=lambda: _env("USER_AGENT", "tenderwatch/0.1 (+monitoring public tenders; contact: see repo)")
     )

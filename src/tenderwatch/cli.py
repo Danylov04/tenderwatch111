@@ -1,4 +1,4 @@
-"""CLI: tenderwatch run | backfill | doctor | recall | digest | status | export | daemon | serve | dashboard | translate"""
+"""CLI: tenderwatch run | notion | backfill | doctor | recall | digest | status | export | daemon | serve | dashboard | translate"""
 from __future__ import annotations
 
 import argparse
@@ -54,6 +54,9 @@ def main(argv: list[str] | None = None) -> int:
     tr.add_argument("--budget", type=int, default=40000, help="максимум символів за запуск")
     tr.add_argument("--relevance", default="relevant,review")
 
+    ns = sub.add_parser("notion", help="записати нові відкриті тендери в базу Notion (потрібен NOTION_TOKEN)")
+    ns.add_argument("--limit", type=int, default=40, help="максимум нових рядків за запуск")
+
     args = p.parse_args(argv)
     _setup_logging(args.verbose)
     settings = load_settings()
@@ -96,6 +99,13 @@ def _dispatch(args, conn, settings, rules) -> int:
         # наш баг і нічим з коду не лікується, самé собою нормалізується на одному з наступних прогонів.
         critical_failed = any(not r.ok and not r.transient for r in reports if r.source in CRITICAL_SOURCES)
         return 2 if critical_failed else 0
+
+    if args.cmd == "notion":
+        from . import notion
+
+        res = notion.sync(conn, settings, limit=args.limit)
+        print("notion:", json.dumps(res, ensure_ascii=False))
+        return 0
 
     if args.cmd == "doctor":
         http = make_http(settings)
