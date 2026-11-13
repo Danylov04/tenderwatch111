@@ -1,12 +1,15 @@
 name: search
 
-# Щогодини шукає нові/змінені тендери (ключові слова + CPV) і одразу шле сповіщення в Telegram.
+# Щогодини 08:00–20:00 (Київ) шукає нові/змінені тендери (ключові слова + CPV) і одразу шле сповіщення в Telegram.
 # Стан (SQLite-база) зберігається між запусками як asset релізу "state" — GitHub Actions сам по собі
 # нічого між запусками не пам'ятає.
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    # «Радар»: щогодини з 08:00 до 20:00 за Києвом. Cron у GitHub — лише UTC, а Київ то UTC+2 (зима),
+    # то UTC+3 (літо), тому розклад 05–18 UTC покриває обидва випадки, а job `gate` нижче пропускає
+    # запуски, що випадають за межі 08:00–20:59 за київським часом. Ручний запуск — завжди.
+    - cron: "0 5-18 * * *"
   workflow_dispatch:
     inputs:
       days:
@@ -24,7 +27,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        run: |
+          H=$(TZ=Europe/Kyiv date +%-H)
+          if [ "${{ github.event_name }}" != "schedule" ] || { [ "$H" -ge 8 ] && [ "$H" -le 20 ]; }; then
+            echo "go=true" >> "$GITHUB_OUTPUT"; echo "Київ: ${H}:xx — скануємо"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"; echo "Київ: ${H}:xx — поза вікном 08–20, пропускаємо"
+          fi
+
   run:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
